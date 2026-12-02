@@ -42,8 +42,14 @@ export class AudioReactor {
    * what actually makes a beat *felt*: a single-frame energy spike is gone before most modes' own smoothing
    * or the next render even shows it, so this sustains long enough to visibly register. */
   private pulseLevel = 0;
-  /** Ambient noise floor subtracted out before scaling, so silence reads as ~0 rather than a constant flicker. */
-  private readonly noiseFloor = 0.02;
+  /** Lower floor keeps quieter musical details audible without making digital silence flicker. */
+  private readonly noiseFloor = 0.012;
+  /** Exponential smoothing rates are expressed per second, not per rendered frame. This keeps
+   * the response equally lively when high-resolution recording lowers the render frame rate. */
+  private readonly levelSmoothingRate = 21.4;
+  private readonly bassSmoothingRate = 30.6;
+  private readonly midSmoothingRate = 21.4;
+  private readonly trebleSmoothingRate = 17.3;
 
   // Separate low/mid/high frequency bands — this is what lets a visualizer respond differently to
   // bass (kick/pulse), mids (melody/movement), and treble (sparkle/detail) instead of one flat number.
@@ -201,19 +207,23 @@ export class AudioReactor {
     const trebleAvg = trebleSum / (n - midEnd) / 255;
 
     // Scaled up so normal speaking/music produces a satisfying reactive range, not just a flicker near 0.
-    const raw = Math.max(0, avg - this.noiseFloor) * 3.5;
-    this.smoothedLevel += (raw - this.smoothedLevel) * 0.3;
+    const raw = Math.max(0, avg - this.noiseFloor) * 5.0;
+    const levelAlpha = 1 - Math.exp(-this.levelSmoothingRate * dt);
+    const bassAlpha = 1 - Math.exp(-this.bassSmoothingRate * dt);
+    const midAlpha = 1 - Math.exp(-this.midSmoothingRate * dt);
+    const trebleAlpha = 1 - Math.exp(-this.trebleSmoothingRate * dt);
+    this.smoothedLevel += (raw - this.smoothedLevel) * levelAlpha;
 
-    const bassRaw = Math.max(0, bassAvg - this.noiseFloor) * 3.8;
-    const midRaw = Math.max(0, midAvg - this.noiseFloor) * 3.5;
-    const trebleRaw = Math.max(0, trebleAvg - this.noiseFloor) * 3.2;
-    this.smoothedBass += (bassRaw - this.smoothedBass) * 0.4;
-    this.smoothedMid += (midRaw - this.smoothedMid) * 0.3;
-    this.smoothedTreble += (trebleRaw - this.smoothedTreble) * 0.25;
+    const bassRaw = Math.max(0, bassAvg - this.noiseFloor) * 5.2;
+    const midRaw = Math.max(0, midAvg - this.noiseFloor) * 4.8;
+    const trebleRaw = Math.max(0, trebleAvg - this.noiseFloor) * 4.5;
+    this.smoothedBass += (bassRaw - this.smoothedBass) * bassAlpha;
+    this.smoothedMid += (midRaw - this.smoothedMid) * midAlpha;
+    this.smoothedTreble += (trebleRaw - this.smoothedTreble) * trebleAlpha;
 
     // Onset/beat detection: a slow-following rolling average of the level, and a trigger fires whenever
     // the instantaneous level spikes well above it — catches percussive hits/beats rather than just loud sections.
-    this.rollingAverage += (this.smoothedLevel - this.rollingAverage) * 0.05;
+    this.rollingAverage += (this.smoothedLevel - this.rollingAverage) * (1 - Math.exp(-3.1 * dt));
     if (this.smoothedLevel > this.rollingAverage * 1.5 + 0.08 && now - this.lastTriggerAt > 0.15) {
       this.triggered = true;
       this.lastTriggerAt = now;
@@ -224,7 +234,7 @@ export class AudioReactor {
 
     // Bass-specific kick detector — punchier and faster-decaying than the general pulse, tuned to catch
     // kick drums/bass hits specifically for beat-synced visual pops (the core of a "dancing" visualizer).
-    this.bassRollingAverage += (this.smoothedBass - this.bassRollingAverage) * 0.04;
+    this.bassRollingAverage += (this.smoothedBass - this.bassRollingAverage) * (1 - Math.exp(-2.45 * dt));
     if (this.smoothedBass > this.bassRollingAverage * 1.35 + 0.06 && now - this.lastKickAt > 0.12) {
       this.bassKick = 1.4;
       this.lastKickAt = now;
@@ -234,8 +244,10 @@ export class AudioReactor {
 
   private attachSource(source: AudioNode): void {
     this.analyser = this.audioContext!.createAnalyser();
-    this.analyser.fftSize = 512;
-    this.analyser.smoothingTimeConstant = 0.5;
+    // More frequency detail and less analyser-side averaging make quieter notes and transient
+    // attacks easier to detect. The app performs its own time-based smoothing below.
+    this.analyser.fftSize = 2048;
+    this.analyser.smoothingTimeConstant = 0.18;
     source.connect(this.analyser);
     this.silentSink=this.audioContext!.createGain();this.silentSink.gain.value=0;
     this.analyser.connect(this.silentSink);this.silentSink.connect(this.audioContext!.destination);

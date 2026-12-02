@@ -91,7 +91,10 @@ export class ChaosMode {
     if (time - this.lastFrame < 1 / 24) return;
     this.lastFrame = time;
     const c = this.context, w = this.canvas.width, h = this.canvas.height;
-    const energy = Math.min(1, Math.max(0, tracker.state.energy));
+    const energy = Math.min(1, Math.max(
+      0,
+      tracker.state.energy + tracker.state.audioKick * 0.08 + tracker.state.audioTreble * 0.05
+    ));
     const t = time * state.chaos.speed;
     const tick = Math.floor(t * (8 + energy * 18));
     const rand = (n: number) => { const x = Math.sin(n * 127.1 + tick * 31.7) * 43758.5453; return x - Math.floor(x); };

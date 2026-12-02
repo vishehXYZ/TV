@@ -86,7 +86,10 @@ export class NatureMode {
     // screen out to solid white (confirmed via direct pixel testing). Works purely from music with no
     // camera enabled too — now that main.ts feeds this from the live, decaying audio level rather than
     // a stuck historical peak, it actually pulses with the beat instead of sitting at a flat plateau.
-    const energyBoost = Math.min(state.energy * 1.6, 1.4);
+    const energyBoost = Math.min(
+      state.energy * 1.35 + state.audioMid * 0.12 + state.audioBass * 0.10 + state.audioTreble * 0.06,
+      1.4
+    );
     this.flow.step(dt, (p, out) => {
       // Gentle continuous ambient wobble layered on the shared flow field, so it never looks frozen at
       // rest — swings much wider with real energy so the sway reads as an obvious, organic dance.

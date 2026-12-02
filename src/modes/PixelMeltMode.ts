@@ -69,7 +69,10 @@ export class PixelMeltMode {
     const maskTex = this.maskTexture.update(state);
     this.material.setMask(maskTex, this.maskTexture.width, this.maskTexture.height);
 
-    const target = THREE.MathUtils.clamp(state.energy * 4, 0, 1);
+    const target = THREE.MathUtils.clamp(
+      state.energy * 3.2 + state.audioBass * 0.18 + state.audioKick * 0.20 + state.audioTreble * 0.08,
+      0, 1
+    );
     if (dt > 0.0001) {
       this.meltAmount += (target - this.meltAmount) * (1 - Math.exp(-dt / MELT_SMOOTH_SECONDS));
     }

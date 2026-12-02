@@ -200,7 +200,7 @@ const renderFrame = (): void => {
   selfViewToggleButton.classList.toggle('active', foregroundLayer.mode === 'camera');
 
   if(audioReactor.isActive)audioReactor.update();
-  syncVisualPose(visualPose,poseTracker.state,audioReactor.isActive?audioReactor.motionEnergy:0,audioReactor.musicOnly);
+  syncVisualPose(visualPose, poseTracker.state, audioReactor.features, audioReactor.musicOnly);
   soundControls.refreshSignal();
   backgroundLayer.updateGenerative(lastElapsed, audioReactor.musicOnly?visualPose:poseTracker.state, backgroundBodyEnergy, audioReactor.isActive && audioReactor.reactionEnabled ? audioReactor.visualLevel : 0);
   const audioBands = audioReactor.isActive && audioReactor.reactionEnabled

@@ -72,11 +72,12 @@ export class GlitchMonoMode {
     this.material.setMask(maskTex, this.maskTexture.width, this.maskTexture.height);
 
     if (dt > 0.0001) {
-      const targetBaseline = THREE.MathUtils.clamp(state.energy * 2.2, 0, 0.4);
+      const targetBaseline = THREE.MathUtils.clamp(state.energy * 2.2 + state.audioTreble * 0.10 + state.audioMid * 0.06, 0, 0.4);
       this.baseline += (targetBaseline - this.baseline) * (1 - Math.exp(-dt / BASELINE_SMOOTH_SECONDS));
       this.burst *= Math.pow(BURST_DECAY_PER_SEC, dt);
 
-      const spawnProb = Math.min(state.energy * 0.35, 0.6) * dt * 30;
+      const hitDrive = state.audioKick * 0.34 + state.audioBeat * 0.28 + state.audioTreble * 0.08;
+      const spawnProb = Math.min(state.energy * 0.35 + hitDrive, 0.92) * dt * 30;
       if (Math.random() < spawnProb) this.burst = 1.0;
     }
 

@@ -51,8 +51,15 @@ export class PoseState {
   landmarks: Landmark[] = [];
   /** Per-landmark velocity in normalized units/sec. */
   velocities: Float32Array = new Float32Array(0);
-  /** Aggregate whole-body movement energy, roughly 0..1+ (unbounded above). */
+  /** Aggregate whole-body or music-driven energy, roughly 0..1+ (unbounded above). */
   energy = 0;
+  /** Independent music features, populated only on the visual pose copy. */
+  audioLevel = 0;
+  audioBass = 0;
+  audioMid = 0;
+  audioTreble = 0;
+  audioKick = 0;
+  audioBeat = 0;
   /** True once at least one real detection has landed. */
   hasDetection = false;
   /** Latest raw segmentation mask (single-channel float, 0..1), or null. */

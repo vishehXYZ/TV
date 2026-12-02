@@ -160,7 +160,10 @@ export class LightningMode {
     }
 
     // Movement AND sound energy both boost this — works purely from music with no camera enabled too.
-    const energyBoost = Math.min(state.energy * 1.4, 0.6);
+    const energyBoost = Math.min(
+      state.energy * 1.15 + state.audioKick * 0.12 + state.audioTreble * 0.06 + state.audioBeat * 0.08,
+      0.6
+    );
     this.flow.step(dt, (p, out) => {
       // A sharp, jittery per-particle vibration (not smooth drift) — electric rather than organic.
       const tick = Math.floor(elapsedSeconds * 9 + p.seed * 47);

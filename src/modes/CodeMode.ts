@@ -225,7 +225,10 @@ export class CodeMode {
           // No body (tracking paused, sound-only performance) — a slow, soft per-particle swirl driven
           // entirely by movement-energy (which already includes the audio level/kick), so the glyph
           // field keeps breathing and swaying with the music instead of freezing at rest.
-          const ambientAmp = Math.min(state.energy * 1.8, 1.3);
+          const ambientAmp = Math.min(
+            state.energy * 1.45 + state.audioMid * 0.18 + state.audioBass * 0.12 + state.audioBeat * 0.12,
+            1.3
+          );
           if (ambientAmp > 0.002) {
             const swirl = elapsedSeconds * 0.6 + p.seed * 6.283;
             targetVx += Math.cos(swirl + p.homeYNorm * 1.3) * ambientAmp * 0.6;
@@ -238,11 +241,11 @@ export class CodeMode {
         // wants. Instead it's a dense, essentially-static grid (like Flurix's girih tessellation) with
         // just a small ambient jitter plus an energy-driven scale pulse for life, since the mask
         // (uInvertMask=false) alone decides which glyphs are visible — no drift needed for that.
-        const jitterAmp = Math.min(0.03 + state.energy * 0.5, 0.18);
+        const jitterAmp = Math.min(0.03 + state.energy * 0.42 + state.audioTreble * 0.035 + state.audioKick * 0.02, 0.18);
         const jitter = elapsedSeconds * 0.7 + p.seed * 6.283;
         targetVx += Math.cos(jitter) * jitterAmp;
         targetVy += Math.sin(jitter * 1.3) * jitterAmp;
-        scalePulse = 0.85 + 0.15 * Math.sin(elapsedSeconds * 1.6 + p.seed * 6.283) + Math.min(state.energy * 0.9, 0.6);
+        scalePulse = 0.85 + 0.15 * Math.sin(elapsedSeconds * 1.6 + p.seed * 6.283) + Math.min(state.energy * 0.72 + state.audioBass * 0.08 + state.audioBeat * 0.08, 0.6);
       }
 
       targetVx += (homeX - p.x) * 0.3;
